@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>360 Panorama Viewer</title>
+<style>
+html,body,#viewer{margin:0;width:100%;height:100%;overflow:hidden;background:#111}
+#viewer{position:relative} .toolbar{position:absolute;z-index:2;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:9px 12px;background:rgba(255,255,255,.9);cursor:pointer;font:14px system-ui}
+.title{position:absolute;z-index:2;bottom:12px;left:12px;padding:8px 10px;border-radius:8px;color:white;background:rgba(0,0,0,.55);font:14px system-ui}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script></head>
+<body><div id="viewer"><div class="toolbar" id="toolbar"></div><div class="title" id="title">360° Test Panorama</div></div>
+<script>
+const panoramas=[{name:"Test Panorama",url:"placeholder-360.jpg"}];
+// Add more: {name:"Lobby",url:"lobby.jpg"}, {name:"Room 2",url:"room2.jpg"}
+const c=document.getElementById("viewer"),bar=document.getElementById("toolbar"),title=document.getElementById("title");
+const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,1100);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); c.appendChild(renderer.domElement);
+const geo=new THREE.SphereGeometry(500,64,40); geo.scale(-1,1,1);
+const mat=new THREE.MeshBasicMaterial(); scene.add(new THREE.Mesh(geo,mat)); const loader=new THREE.TextureLoader();
+function load(p){loader.load(p.url,t=>{mat.map=t;mat.needsUpdate=true;title.textContent=p.name;});}
+panoramas.forEach(p=>{let b=document.createElement("button");b.textContent=p.name;b.onclick=()=>load(p);bar.appendChild(b);});
+let lon=0,lat=0,down=false,sx=0,sy=0,slon=0,slat=0,fov=75;
+renderer.domElement.onpointerdown=e=>{down=true;sx=e.clientX;sy=e.clientY;slon=lon;slat=lat;renderer.domElement.setPointerCapture(e.pointerId)};
+renderer.domElement.onpointermove=e=>{if(!down)return;lon=slon+(sx-e.clientX)*.12;lat=Math.max(-85,Math.min(85,slat+(e.clientY-sy)*.12))};
+renderer.domElement.onpointerup=()=>down=false;
+renderer.domElement.onwheel=e=>{e.preventDefault();fov=Math.max(35,Math.min(100,fov+e.deltaY*.04))};
+function animate(){requestAnimationFrame(animate);camera.fov=fov;camera.updateProjectionMatrix();let p=THREE.MathUtils.degToRad(90-lat),t=THREE.MathUtils.degToRad(lon);camera.lookAt(500*Math.sin(p)*Math.cos(t),500*Math.cos(p),500*Math.sin(p)*Math.sin(t));renderer.render(scene,camera)}
+onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};load(panoramas[0]);animate();
+</script></body></html>
